@@ -29,9 +29,10 @@ data "conn3x_host" "facts" {
 
 locals {
   # A host object's os stands in for the facts of a host created in the
-  # same plan, which can't be read until it exists.
-  os         = { for name, h in var.hosts : name => try(h.os, data.conn3x_host.facts[name].os_id) }
-  rpm_hosts  = { for name, h in var.hosts : name => h if !contains(["debian", "ubuntu"], local.os[name]) }
+  # same plan, which can't be read until it exists. Otherwise os_family,
+  # not os_id, picks the branch, so a Debian derivative such as Linux
+  # Mint takes Debian's.
+  rpm_hosts  = { for name, h in var.hosts : name => h if !try(contains(["debian", "ubuntu"], h.os), data.conn3x_host.facts[name].os_family == "debian") }
   config     = "/etc/haproxy/haproxy.cfg"
   candidate  = "/etc/haproxy/haproxy.cfg.conn3x"
   has_secret = nonsensitive(var.stats_password != null)

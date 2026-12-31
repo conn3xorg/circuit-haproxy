@@ -64,7 +64,7 @@ locals {
     ],
     [for name, f in var.frontends : "${join("\n", compact([
       "frontend ${name}",
-      "    bind ${f.bind}${f.tls_pem == null ? "" : " ssl crt ${f.tls_pem}${f.mode == "http" ? " alpn h2,http/1.1" : ""}"}",
+      "    bind ${f.bind}${f.tls_pem == null ? "" : " ssl crt ${f.tls_pem}${f.mode == "http" ? (f.http2 ? " alpn h2,http/1.1" : " alpn http/1.1") : ""}"}",
       "    mode ${f.mode}",
       f.mode == "http" ? "    option httplog" : "    option tcplog",
       f.mode == "http" ? "    option forwardfor" : "",

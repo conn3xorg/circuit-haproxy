@@ -47,6 +47,8 @@ Each frontend sends everything to its `default_backend`. A backend takes its mod
 
 `tls_pem` is a path on the host, to a PEM file holding the certificate chain and private key, or a directory of them. The circuit doesn't put it there. If you get certificates from Let's Encrypt, [circuit-certbot](https://github.com/conn3xorg/circuit-certbot) is the place to look; certbot writes the chain and key as separate files, so they need joining into one PEM for HAProxy, for instance in a deploy hook.
 
+An `http` frontend with TLS offers HTTP/2 as well as HTTP/1.1. Set `http2 = false` on it to offer HTTP/1.1 alone, for instance while your distribution's HAProxy has an unfixed HTTP/2 bug, such as CVE-2026-145758 and CVE-2026-145759 ([#2440](https://github.com/conn3xorg/conn3x/issues/2440)).
+
 For hosts created in the same plan, pass host objects with the host key you generated, and their distribution in `os`, since the circuit decides about SELinux by distribution and can't ask a host that doesn't exist yet. Set `os` as well when you put `depends_on` on this module.
 
 ```hcl
@@ -112,7 +114,7 @@ Ubuntu 24.04's 2.8 is the oldest, but it's a long-term branch upstream supports 
 | `ssh_private_key_file` | string | `null` | Path to a private key. When null, Conn3x uses the SSH agent. |
 | `ssh_known_hosts_file` | string | `null` | known_hosts file to check host keys against. When null, `~/.ssh/known_hosts`. Not used for a host object with `host_key`. |
 | `ssh_become` | bool | `false` | Run commands as root through sudo. Set it when `ssh_user` isn't root. |
-| `frontends` | map(object) | `{}` | Frontends, by name. Each takes `bind`, an address and port such as `"*:80"`, `"10.0.0.5:443"` or `":::80"`; `default_backend`; optional `mode`, `http` (default) or `tcp`; and optional `tls_pem`, an absolute path to a PEM file or directory on the host, which turns TLS on. |
+| `frontends` | map(object) | `{}` | Frontends, by name. Each takes `bind`, an address and port such as `"*:80"`, `"10.0.0.5:443"` or `":::80"`; `default_backend`; optional `mode`, `http` (default) or `tcp`; optional `tls_pem`, an absolute path to a PEM file or directory on the host, which turns TLS on; and optional `http2`, `true` (default) or `false`: an `http` frontend with TLS offers HTTP/2 unless it's `false`. |
 | `backends` | map(object) | `{}` | Backends, by name. Each takes `servers`, a map of server names to `"address:port"`; optional `balance`, one of `roundrobin` (default), `static-rr`, `leastconn`, `first`, `source`, `random` or `uri`; optional `check` (default `true`); and optional `check_path`, which makes the health check an HTTP `GET` on that path. |
 | `timeouts` | object | `{}` | `connect` (default `"5s"`), `client` and `server` (default `"30s"`). Raise `client` and `server` for long-lived TCP connections, such as databases. |
 | `stats` | object | `null` | The stats page. `null` leaves it off; `{}` turns it on. Takes optional `bind` (default `"127.0.0.1:8404"`), `uri` (default `"/stats"`) and `user` (default `"admin"`). |

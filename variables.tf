@@ -47,7 +47,7 @@ variable "frontends" {
     default_backend = string
   }))
   default     = {}
-  description = "Frontends, by name. Each listens on bind, such as \"*:80\" or \"10.0.0.5:443\", in mode http or tcp, and sends traffic to default_backend. tls_pem, a PEM file or directory on the host, turns TLS on; an http frontend with TLS then offers HTTP/2, unless http2 is false."
+  description = "Frontends, by name. Each listens on bind, such as \"*:80\" or \"10.0.0.5:443\", in mode http or tcp, and sends traffic to default_backend. tls_pem, a PEM file or directory on the host, turns TLS on. An http frontend takes HTTP/2 too, unless http2 is false."
 
   validation {
     condition     = alltrue([for name in keys(var.frontends) : can(regex("^[A-Za-z0-9_.-]+$", name)) && name != "stats"])

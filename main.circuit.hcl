@@ -36,6 +36,8 @@ locals {
   config     = "/etc/haproxy/haproxy.cfg"
   candidate  = "/etc/haproxy/haproxy.cfg.conn3x"
   has_secret = nonsensitive(var.stats_password != null)
+  # Any frontend held to HTTP/1.1 holds the stats page to it too.
+  no_h2 = anytrue([for f in values(var.frontends) : f.mode == "http" && !f.http2])
 
   # A backend speaks whatever its frontends do. One no frontend uses is http.
   backend_mode = { for b in keys(var.backends) : b => try([for f in values(var.frontends) : f.mode if f.default_backend == b][0], "http") }
@@ -67,6 +69,9 @@ locals {
       "    bind ${f.bind}${f.tls_pem == null ? "" : " ssl crt ${f.tls_pem}${f.mode == "http" ? (f.http2 ? " alpn h2,http/1.1" : " alpn http/1.1") : ""}"}",
       "    mode ${f.mode}",
       f.mode == "http" ? "    option httplog" : "    option tcplog",
+      # ALPN alone doesn't stop HTTP/2: HAProxy upgrades a connection
+      # that opens with the HTTP/2 preface, TLS or not.
+      f.mode == "http" && !f.http2 ? "    option disable-h2-upgrade" : "",
       f.mode == "http" ? "    option forwardfor" : "",
       f.mode == "http" && f.tls_pem != null ? "    http-request set-header X-Forwarded-Proto https" : "",
       "    default_backend ${f.default_backend}",
@@ -84,6 +89,7 @@ locals {
       "listen stats",
       "    bind ${var.stats.bind}",
       "    mode http",
+      local.no_h2 ? "    option disable-h2-upgrade" : "",
       "    stats enable",
       "    stats uri ${var.stats.uri}",
       "    stats refresh 10s",
